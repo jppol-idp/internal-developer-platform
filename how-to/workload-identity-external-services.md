@@ -1,6 +1,6 @@
 ---
 title: Workload Identity for External Services
-nav_order: 37
+nav_order: 39
 parent: How to...
 domain: public
 layout: last-reviewed

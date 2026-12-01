@@ -269,6 +269,7 @@
 ./how-to/s3-bucket.md
 ./how-to/index.md
 ./how-to/application-logs.md
+./how-to/email-sending.md
 ./how-to/tracing.md
 ./how-to/prod-settings.md
 ./how-to/keda-autoscaling.md

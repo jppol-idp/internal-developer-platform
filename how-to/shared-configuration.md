@@ -1,6 +1,6 @@
 ---
 title: Sharing configuration between apps
-nav_order: 30
+nav_order: 31
 parent: How to...
 domain: public
 layout: last-reviewed
