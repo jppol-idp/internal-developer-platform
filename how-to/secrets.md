@@ -16,6 +16,12 @@ Within each namespace in your IDP apps repository, you'll find a context-specifi
 Example
 `https://github.com/jppol-idp/apps-<team>/blob/main/apps/<team>-dev/secrets.md`
 
+## Seeing which secrets exist
+
+Each namespace has a GitHub Actions workflow named `generate list of secrets in <namespace> namespace in cluster <cluster>`. The summary of each run lists the secret names and when they were last set.
+
+The workflow runs every morning and after each run of the action that sets secrets. You can also start it manually from the **Actions** tab in your apps repository.
+
 ## Adding `property` to an existing secret
 
 In the `idp-advanced` chart, each entry under `external_secrets` becomes an ExternalSecret in the cluster. The entry's `property` field decides how that ExternalSecret is named:
