@@ -83,6 +83,7 @@
 ./schemas/idp-advanced/v3.5.0.json
 ./schemas/idp-advanced/v3.8.0.json
 ./schemas/idp-advanced/v3.1.2.json
+./schemas/idp-advanced/v4.1.0.json
 ./schemas/idp-advanced/v3.12.2.json
 ./schemas/idp-advanced/v3.2.0.json
 ./schemas/idp-advanced/v3.15.0.json
