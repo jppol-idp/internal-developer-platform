@@ -61,6 +61,44 @@ ingress:
 
 `ipAllowList` takes a list of CIDR ranges. Any request from an IP outside the listed ranges is rejected before it reaches your app. The same `ipAllowList` field is also available under `private`, if you want to further restrict which internal callers can reach your app.
 
+### Restricting only some paths
+
+If your API should stay public but a few paths should only be reachable from specific IP addresses, for example the Swagger or OpenAPI documentation, list those paths under `public.restrictedPaths` (idp-advanced 4.1.0 or later):
+
+```yaml
+ingress:
+  enabled: true
+  fqdn:
+    - myapp.my-namespace.idp.jppol.dk
+  public:
+    enabled: true
+    restrictedPaths:
+      - path: /swagger
+        allowFrom:
+          cidrs:
+            - "91.214.20.0/22" # only internal office vpn
+      - path: /openapi.json
+        allowFrom:
+          cidrs:
+            - "91.214.20.0/22"
+```
+
+How it works:
+
+- `path` is a prefix and matches regardless of upper or lower case. `/swagger` covers `/swagger`, `/swagger/index.html` and `/SWAGGER/index.html`, and also `/swagger-ui.html`, because that starts with `/swagger` as well.
+- A request to a restricted path from an address outside `allowFrom.cidrs` gets `403 Forbidden`. Every other path on your app is unaffected.
+- It applies to every hostname in `fqdn` and `apex_fqdn` on the public ingress. The private ingress is not changed.
+- If you also set `public.ipAllowList`, a caller must be on both lists to reach a restricted path.
+- Responses on restricted paths are sent with `Cache-Control: private, no-store`, so browsers and shared caches do not keep them.
+
+Before you deploy:
+
+- **List every path the documentation uses, not only the page you open.** A Swagger UI page usually loads the API description from a separate path, such as `/openapi.json`, `/v3/api-docs` or `/api-docs`. If only the UI is restricted, the description itself stays public. Open the documentation in a browser with the developer tools' network tab open to see which paths it loads.
+- **Use the most specific prefix that covers the documentation.** `/api` would also cover `/api-docs` and every endpoint under `/api/`. Two entries where one is a prefix of the other are rejected.
+- **Write paths and addresses in the accepted form.** A path starts with `/`, has no trailing slash, and uses only letters, digits and `.`, `_`, `~`, `-`. Addresses are IPv4 addresses or CIDR ranges. Invalid values stop the release from rendering, with a message in Argo CD saying what to fix.
+
+After you deploy, check from a network outside the allowed ranges, for example a phone on mobile data: the restricted paths should answer `403`, and the rest of the API should answer as before.
+
 For the full set of available `ingress` options (annotations, additional middleware references, wildcard certificates, etc.), see the [idp-advanced schema reference](https://public.docs.idp.jppol.dk/schemas/idp-advanced/latest.json).
 
 ## Giving your app access to an external managed service
