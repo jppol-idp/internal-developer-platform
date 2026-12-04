@@ -136,7 +136,7 @@ The ECR repository uses immutable tags, meaning you can't use `latest` as a tag 
 
 But, the IDP cluster can update to the latest version of the images built, optionally limiting to tags matching certain SemVer or Regex patterns.
 
-This feature is enabled in `application.yaml` with a set of annotations. Enabling this feature will limit the need to modify the deploy repository, as you only need to modify it in case of entirely new deployments or when tweaking the configuration. [Read more about auto updating images.](https://public.docs.idp.jppol.dk/how-to/auto-updates.html)
+This feature is enabled in `application.yaml` with a set of annotations. Enabling this feature will limit the need to modify the deploy repository, as you only need to modify it in case of entirely new deployments or when tweaking the configuration. [Read more about auto updating images.](/how-to/auto-updates.html)
 
 ---
 
@@ -159,10 +159,10 @@ Go to Grafana for monitoring.
 Check your link at `https://github.com/jppol-idp/apps-TEAM/tree/main/apps/TEAM-dev`
 
 Go to drilldown to see your Prometheus stats
-![image](https://public.docs.idp.jppol.dk/assets/onboarding-grafana-drilldown-metrics.png)
+![image](../assets/onboarding-grafana-drilldown-metrics.png)
 
 Go and drilldown and filter your logs with Loki
-![image](https://public.docs.idp.jppol.dk/assets/onboarding-grafana-drilldown-logs.png)
+![image](../assets/onboarding-grafana-drilldown-logs.png)
 
 
 
@@ -174,6 +174,6 @@ You're now up and running! 💪
 
 You are **always** very welcome to ask questions in your onboarding channel on Slack - we're happy to help!
 
-Also, feel free to explore our [How to section](https://public.docs.idp.jppol.dk/how-to/) for further guidance.
+Also, feel free to explore our [How to section](/how-to/) for further guidance.
 
 ---

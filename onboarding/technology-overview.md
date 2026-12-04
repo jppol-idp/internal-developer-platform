@@ -66,6 +66,6 @@ We aim to support:
 
 
 ## How IDP Works: Architecture & Tools Behind the Platform
-![image](https://public.docs.idp.jppol.dk/assets/idp-architecture.png)
+![image](../assets/idp-architecture.png)
 
 
