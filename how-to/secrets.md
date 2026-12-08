@@ -22,7 +22,7 @@ Each namespace has a GitHub Actions workflow named `generate list of secrets in 
 
 The workflow runs every morning and after each run of the action that sets secrets. You can also start it manually from the **Actions** tab in your apps repository.
 
-## Adding `property` to an existing secret
+## Changing `secretsmanager_name` or adding `property`
 
 In the `idp-advanced` chart, each entry under `external_secrets` becomes an ExternalSecret in the cluster. The entry's `property` field decides how that ExternalSecret is named:
 
@@ -31,9 +31,14 @@ In the `idp-advanced` chart, each entry under `external_secrets` becomes an Exte
 | without `property` | `<app>-env-<secretsmanager_name>` | `<app>-env-<env_name>` |
 | with `property` | `<app>-env-<env_name>` | `<app>-env-<env_name>` |
 
-If you add `property` to an entry that already exists, and its `env_name` and `secretsmanager_name` differ, the chart creates a new ExternalSecret under a new name. The secret in AWS Secrets Manager does not change, and neither does the Kubernetes Secret, so both ExternalSecrets point at the same Kubernetes Secret.
+The ExternalSecret gets a new name if you change an existing entry in one of these ways, while the Kubernetes Secret keeps its name:
 
-Example:
+- you change `secretsmanager_name` on an entry without `property`, for example to point it at another secret in AWS Secrets Manager
+- you add `property` to an entry whose `env_name` and `secretsmanager_name` differ
+
+The chart then creates a new ExternalSecret, and both the old and the new one point at the same Kubernetes Secret.
+
+Example with `property`:
 
 ```yaml
 external_secrets:
@@ -60,4 +65,4 @@ The Kubernetes Secret is then recreated by the new ExternalSecret within seconds
 
 If you only have read access in ArgoCD, ask IDP in your team's onboarding channel on Slack.
 
-Repeat this in each environment where you add `property`.
+Repeat this in each environment where you make the change.
