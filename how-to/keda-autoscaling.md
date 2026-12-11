@@ -4,7 +4,7 @@ nav_order: 20
 parent: How to...
 domain: public
 layout: last-reviewed
-last_reviewed_on: 2026-01-07
+last_reviewed_on: 2026-12-11
 review_in: 6 months
 ---
 
@@ -14,7 +14,7 @@ review_in: 6 months
 
 KEDA (Kubernetes Event Driven Autoscaler) enables pod-level autoscaling based on custom metrics, complementing our existing Karpenter node-level scaling.
 
-Standard Kubernetes HPA (Horizontal Pod Autoscaler) only supports CPU and memory metrics. KEDA extends this with:
+On our clusters, the standard Kubernetes HPA (Horizontal Pod Autoscaler) can only scale on CPU and memory, since no custom metrics adapter is installed. KEDA extends this with:
 
 - **Custom Prometheus metrics**: Scale based on any metric in your monitoring stack
 - **Scale-to-zero**: Reduce costs by scaling idle workloads to zero replicas
@@ -28,7 +28,12 @@ This is particularly useful for:
 ## Important Limitations
 
 {: .warning }
-> **KEDA is currently NOT supported by `helm-idp-advanced`**. You can only use KEDA with your own managed Helm charts where you define the ScaledObject resources yourself.
+> **KEDA is currently NOT supported by `idp-advanced`**. You can only use KEDA with your own managed Helm charts where you define the ScaledObject resources yourself.
+>
+> Do not point a ScaledObject at a Deployment created by `idp-advanced`. With `autoscaling.enabled: false` the chart sets a fixed `replicas` count that ArgoCD restores on every sync, and with `autoscaling.enabled: true` the chart creates its own HPA that competes with the one KEDA creates.
+
+{: .warning }
+> **Scale-to-zero does not wake up on incoming requests.** With a Prometheus trigger, KEDA only scales up from zero once the metric rises above `activationThreshold`. HTTP requests that arrive while the workload has zero pods fail. Only use `minReplicaCount: 0` for workloads that are not serving traffic directly, such as queue consumers and batch workers.
 
 ## How It Works
 
@@ -59,7 +64,7 @@ spec:
     metadata:
       serverAddress: http://kube-prometheus-stack-prometheus.monitoring:9090
       query: sum(my_app_queue_length{namespace="my-namespace"})
-      threshold: "5"             # Scale up when metric >= threshold
+      threshold: "5"             # Target value per replica, see Scaling Behavior
 ```
 
 ## Prometheus Configuration
@@ -117,12 +122,14 @@ KEDA supports many trigger types beyond Prometheus:
 | Trigger | Use Case |
 |---------|----------|
 | prometheus | Scale on any Prometheus metric |
-| aws-sqs-queue | Scale based on SQS queue length |
 | kafka | Scale based on Kafka consumer lag |
 | cron | Scheduled scaling |
 | cpu/memory | Standard resource metrics |
 
 See [KEDA Scalers Documentation](https://keda.sh/docs/latest/scalers/) for the full list.
+
+{: .note }
+> Triggers that read from AWS, such as `aws-sqs-queue`, need AWS credentials for KEDA, which are not set up on the platform. Contact us if you need one of them.
 
 ## Troubleshooting
 
@@ -140,10 +147,13 @@ In Grafana, go to the Explore view and query Loki for KEDA operator logs:
 {namespace="keda", app="keda-operator"}
 ```
 
-Look for scaling events like:
+KEDA only logs when it activates or deactivates your workload, i.e. scales from zero up to `minReplicaCount` (or 1) and back down to zero:
 ```json
-{"level":"info","logger":"scaleexecutor","msg":"Successfully set ScaleTarget replicas count","New Replicas Count":3}
+{"level":"info","logger":"scaleexecutor","msg":"Successfully updated ScaleTarget","Original Replicas Count":0,"New Replicas Count":1}
+{"level":"info","logger":"scaleexecutor","msg":"Successfully set ScaleTarget replicas count to ScaledObject minReplicaCount","Original Replicas Count":1,"New Replicas Count":0}
 ```
+
+Scaling between 1 and `maxReplicaCount` is done by the HPA, not by KEDA itself, so it does not appear in the KEDA logs. Look at the events on the `keda-hpa-<scaledobject-name>` HPA instead.
 
 ### Common issues
 
@@ -154,18 +164,18 @@ Look for scaling events like:
 
 **Pods not scaling to zero**
 - Verify `minReplicaCount: 0` is set
-- Check `cooldownPeriod` hasn't been reached yet
-- Ensure metric value is actually 0
+- KEDA waits `cooldownPeriod` seconds (default 300) after the trigger was last active before scaling to zero
+- Ensure the metric value is at or below `activationThreshold` (default 0). The workload stays active as long as the metric is above it
 
 **HPA conflict**
 - Don't create both a ScaledObject and manual HPA for the same Deployment
 - KEDA manages the HPA automatically
+- Don't set a fixed `replicas` in your own Deployment manifest, or ArgoCD will reset the replica count on every sync
 
 ## Additional Information
 
 - [KEDA Documentation](https://keda.sh/docs/latest/)
 - [KEDA Prometheus Scaler](https://keda.sh/docs/latest/scalers/prometheus/)
-- [JIRA: IDP-767](https://jira-jppol.atlassian.net/browse/IDP-767)
 
 For questions or issues, contact the platform team via:
-- **Slack**: Your onboarding channel or #idp-team
+- **Slack**: Your team's IDP Slack channel
