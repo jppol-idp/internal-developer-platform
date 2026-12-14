@@ -4,14 +4,14 @@ nav_order: 24
 parent: How to...
 domain: public
 layout: last-reviewed
-last_reviewed_on: 2026-01-16
+last_reviewed_on: 2026-12-14
 review_in: 6 months
 ---
 # pgAdmin Database Management
 
 ## Introduction
 
-pgAdmin is a web-based administration tool for PostgreSQL databases. IDP provides pgAdmin so you can inspect and manage your Aurora PostgreSQL databases directly from the browser.
+pgAdmin is a web-based administration tool for PostgreSQL databases. IDP runs a pgAdmin instance on every cluster so you can inspect and manage the Aurora PostgreSQL databases created with the [idp-postgresql chart](/how-to/postgresql.html) directly from the browser.
 
 ## Access
 
@@ -26,11 +26,13 @@ Examples:
 - `https://pgadmin.idp-test.idp.jppol.dk`
 - `https://pgadmin.koa-dev.idp.jppol.dk`
 
+Each cluster has its own Aurora cluster, so use the pgAdmin instance on the same cluster as your database.
+
 ## Login
 
 pgAdmin uses JP/Pol Entra (Azure AD) for authentication. Click the **"Login with JPPol"** button and sign in with your JP/Pol account.
 
-Your user is created automatically on first login.
+Your user is created automatically on first login. Server connections and saved passwords belong to your own pgAdmin user and are not shared with other users.
 
 ## Add Database Server
 
@@ -38,26 +40,30 @@ After login, you need to add a server connection to connect to your database.
 
 ### 1. Get Credentials
 
-Retrieve your database endpoint and credentials for your database role from the corresponding secret in aws secretsmanager.
+The credentials for each database role are stored in AWS Secrets Manager in your cluster's AWS account as `customer/<namespace>/<database>-<role>`, where `<role>` is `read`, `write` or `admin`. For example, the read role for `my-db` in the `idp-dev` namespace is stored as `customer/idp-dev/my-db-read`.
+
+The secret contains the keys `endpoint`, `port`, `db`, `username` and `password`.
+
+Pick the role with the least privileges you need: `read` for browsing data, `write` for changing data, and `admin` only for schema changes. See [Database roles](/how-to/postgresql.html#database-roles) for what each role can do.
 
 ### 2. Create Server in pgAdmin
 
 1. Right-click **Servers** in the left panel
 2. Select **Register → Server**
 3. Fill in the **General** tab:
-   - **Name**: Any name you prefer (e.g., `idp-dev-my-db`)
+   - **Name**: Any name you prefer (e.g., `idp-dev-my-db-read`)
 4. Fill in the **Connection** tab:
-   - **Host name/address**: Endpoint from secret
-   - **Port**: `5432`
-   - **Maintenance database**: `<namespace>-<database>` (e.g., `idp-dev-my-db`)
-   - **Username**: Username from secret
-   - **Password**: Password from secret
+   - **Host name/address**: `endpoint` from the secret
+   - **Port**: `port` from the secret (`5432`)
+   - **Maintenance database**: `db` from the secret, which is `<namespace>-<database>` (e.g., `idp-dev-my-db`)
+   - **Username**: `username` from the secret
+   - **Password**: `password` from the secret
    - **Save password**: Check this to save the password (see below)
 5. Click **Save**
 
 ### Saving Passwords
 
-If you check **Save password**, pgAdmin will prompt you to create a **Master Password** the first time. This master password encrypts all saved database passwords locally.
+If you check **Save password**, pgAdmin will prompt you to create a **Master Password** the first time. This master password encrypts all your saved database passwords.
 
 **First time saving a password:**
 
@@ -66,7 +72,7 @@ If you check **Save password**, pgAdmin will prompt you to create a **Master Pas
 3. Enter and confirm your new master password
 4. The database password is now saved
 
-**If you see "Enter your master password"** but haven't set one before, click **Reset Master Password**. This happens if you're an existing user from before this feature was enabled. Note: resetting will clear any previously saved passwords (though you likely don't have any).
+**If you have forgotten your master password**, click **Reset Master Password** in the prompt. This clears all your saved database passwords, so you have to enter them again.
 
 ## Features
 
@@ -75,8 +81,9 @@ With pgAdmin you can:
 - **Browse data**: View and edit table contents
 - **Run SQL queries**: Use Query Tool to execute SQL
 - **View schema**: Inspect tables, views, functions etc.
-- **Manage users**: Handle database roles and permissions
-- **Export data**: Export query results to CSV
+- **Export data**: Download query results as CSV
+
+Database roles are managed by IDP through the idp-postgresql chart. Do not create or alter roles from pgAdmin.
 
 ## Tips
 
@@ -92,11 +99,16 @@ pgAdmin saves your server connections, so you don't need to enter credentials ev
 
 You can add multiple server connections to different databases in the same pgAdmin session.
 
+### Large Exports
+
+pgAdmin runs in the browser and is not suited for very large result sets or full table extracts. Use the [RDS proxy](/how-to/postgresql.html#connect-via-local-development-environment-or-database-tool) with psql, DBeaver or DataGrip instead.
+
 ## Troubleshooting
 
 ### Cannot Connect to Database
 
-- Verify that endpoint, username and password are correct
+- Verify that endpoint, username and password match the secret
+- Check that you use the pgAdmin instance on the same cluster as your database
 - Check that your database exists and is accessible
 
 ### Login Fails
