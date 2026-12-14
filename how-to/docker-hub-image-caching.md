@@ -108,7 +108,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: jppol-idp/build-and-push-ecr@main
+      - uses: jppol-idp/build-and-push-ecr@2e744bc75db3681bdbe2eb8e5edeb07ca5113b51 # v2.3
         with:
           namespace: <your-namespace>
           image_name: my-app
@@ -130,7 +130,7 @@ If you run `docker build` in your own step (e.g. with [tag-and-push-ecr](https:/
         with:
           registries: "354918371398"
       - run: docker build . -t local-build
-      - uses: jppol-idp/tag-and-push-ecr@main
+      - uses: jppol-idp/tag-and-push-ecr@38613a35bc0ca205802cc5f050884dd59c1f946e # v1.3
         with:
           source_tag: local-build
           namespace: <your-namespace>
