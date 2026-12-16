@@ -22,7 +22,9 @@ Each namespace has a GitHub Actions workflow named `generate list of secrets in 
 
 The workflow runs every morning and after each run of the action that sets secrets. You can also start it manually from the **Actions** tab in your apps repository.
 
-## Changing `secretsmanager_name` or adding `property`
+## Sync fails with "target is owned by another ExternalSecret"
+
+This section applies if an ArgoCD sync fails with `target is owned by another ExternalSecret`, or if an ExternalSecret shows the status `SecretOwnedByOther`. It usually happens after you change `secretsmanager_name` or add `property` to an existing entry under `external_secrets`.
 
 In the `idp-advanced` chart, each entry under `external_secrets` becomes an ExternalSecret in the cluster. The entry's `property` field decides how that ExternalSecret is named:
 
@@ -58,10 +60,10 @@ target is owned by another ExternalSecret
 ArgoCD only deletes the old ExternalSecret after a sync has succeeded, and the sync cannot succeed while the old one is still there. Delete the old ExternalSecret yourself:
 
 1. Open the application in ArgoCD and click **Sync**.
-2. Clear all resources except the old ExternalSecret.
+2. Clear all resources except the old ExternalSecret. It is the one with the old name, and it is marked for pruning with a trash can icon.
 3. Tick **Prune** and click **Synchronize**.
 
-The Kubernetes Secret is then recreated by the new ExternalSecret within seconds. Pods that are already running keep their environment variables. ArgoCD can sync the rest of the application normally afterwards.
+The Kubernetes Secret is then recreated by the new ExternalSecret within seconds. Pods that are already running keep their environment variables. ArgoCD can sync the rest of the application normally afterwards. If the secret value also changed, restart the Deployment (the **Restart** action on the Deployment in ArgoCD) so the pods pick up the new value.
 
 If you only have read access in ArgoCD, ask IDP in your team's onboarding channel on Slack.
 
